@@ -1,0 +1,360 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>EconomyPlus Trade Guide</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=IBM+Plex+Sans:wght@400;500;600&family=Noto+Sans+JP:wght@400;500;700&family=Noto+Serif+JP:wght@600;700&display=swap" rel="stylesheet">
+<style>
+/* Layout idea: a quiet ledger. Header with language switch, one location picker, three views over the same price table. */
+:root {
+  --bg: #eef1f2;
+  --surface: #ffffff;
+  --ink: #1c2a33;
+  --muted: #5b6a72;
+  --line: #d2dade;
+  --accent: #1f6f78;
+  --good: #1d7a3b;
+  --warn: #8f6200;
+  --bad: #b0372b;
+  --good-bg: #e3f3e8;
+  --warn-bg: #f8eed2;
+  --bad-bg: #f8e3e0;
+  --font-display: "Cormorant Garamond", "Noto Serif JP", Georgia, serif;
+  --font-body: "IBM Plex Sans", "Noto Sans JP", system-ui, sans-serif;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #11181c; --surface: #19232a; --ink: #e5ecef; --muted: #91a2ab; --line: #2a373f;
+    --accent: #66b9c1; --good: #6cc78a; --warn: #e2b455; --bad: #ee8a7f;
+    --good-bg: #1b3326; --warn-bg: #382f16; --bad-bg: #3b1f1c;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #11181c; --surface: #19232a; --ink: #e5ecef; --muted: #91a2ab; --line: #2a373f;
+  --accent: #66b9c1; --good: #6cc78a; --warn: #e2b455; --bad: #ee8a7f;
+  --good-bg: #1b3326; --warn-bg: #382f16; --bad-bg: #3b1f1c;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body { background: var(--bg); color: var(--ink); font-family: var(--font-body); font-size: 15px; line-height: 1.5; }
+.wrap { max-width: 1040px; margin: 0 auto; padding: 24px 16px 48px; }
+header { display: flex; flex-wrap: wrap; gap: 12px 24px; align-items: flex-end; justify-content: space-between; margin-bottom: 20px; }
+h1 { font-family: var(--font-display); font-size: 40px; line-height: 1.05; margin: 0; letter-spacing: 0.01em; text-wrap: balance; }
+.sub { color: var(--muted); margin: 6px 0 0; max-width: 60ch; }
+.lang { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; background: var(--surface); }
+.lang button { border: 0; background: transparent; color: var(--muted); padding: 8px 14px; font: inherit; font-weight: 500; cursor: pointer; }
+.lang button[aria-pressed="true"] { background: var(--accent); color: #fff; }
+.lang button:focus-visible, .tabs button:focus-visible, select:focus-visible, input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.panel { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 16px; }
+.controls { display: flex; flex-wrap: wrap; gap: 16px 24px; align-items: flex-end; margin-bottom: 16px; }
+.field { display: flex; flex-direction: column; gap: 6px; min-width: 0; flex: 1 1 280px; }
+.field label { font-size: 13px; font-weight: 600; color: var(--muted); }
+select { font: inherit; color: var(--ink); background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 9px 10px; width: 100%; }
+.tabs { display: flex; gap: 4px; flex-wrap: wrap; }
+.tabs button { font: inherit; font-weight: 500; border: 1px solid var(--line); background: var(--bg); color: var(--ink); padding: 9px 16px; border-radius: 8px; cursor: pointer; }
+.tabs button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: #fff; }
+.carry { display: flex; align-items: center; gap: 8px; font-weight: 500; }
+.summary { margin: 0 0 12px; color: var(--muted); }
+.summary strong { color: var(--ink); }
+.tablewrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); }
+table { width: 100%; border-collapse: collapse; min-width: 640px; }
+th, td { text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--line); vertical-align: middle; }
+th { font-size: 12.5px; font-weight: 600; color: var(--muted); background: var(--bg); position: sticky; top: 0; }
+tr:last-child td { border-bottom: 0; }
+td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+td.name { font-weight: 600; }
+td.name small { display: block; font-weight: 400; color: var(--muted); font-size: 12.5px; }
+tbody tr { border-left: 4px solid transparent; }
+tr.v-good { box-shadow: inset 4px 0 0 var(--good); }
+tr.v-warn { box-shadow: inset 4px 0 0 var(--warn); }
+tr.v-bad { box-shadow: inset 4px 0 0 var(--bad); }
+.pill { display: inline-block; padding: 2px 10px; border-radius: 999px; font-size: 12.5px; font-weight: 600; white-space: nowrap; }
+.pill.good { background: var(--good-bg); color: var(--good); }
+.pill.warn { background: var(--warn-bg); color: var(--warn); }
+.pill.bad { background: var(--bad-bg); color: var(--bad); }
+.pill.mute { background: var(--bg); color: var(--muted); border: 1px solid var(--line); }
+.meter { display: block; height: 6px; border-radius: 3px; background: var(--bg); margin-top: 6px; min-width: 70px; overflow: hidden; }
+.meter i { display: block; height: 100%; background: var(--good); }
+.empty { padding: 28px 16px; color: var(--muted); text-align: center; }
+.note { margin-top: 16px; color: var(--muted); font-size: 13px; max-width: 80ch; }
+input[type="checkbox"] { width: 18px; height: 18px; accent-color: var(--accent); }
+@media (max-width: 480px) { h1 { font-size: 32px; } }
+@media (prefers-reduced-motion: no-preference) { .meter i { transition: width .2s; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <h1 id="t-title"></h1>
+      <p class="sub" id="t-sub"></p>
+    </div>
+    <div class="lang" role="group" aria-label="Language / 言語">
+      <button type="button" id="lang-en" aria-pressed="true">English</button>
+      <button type="button" id="lang-ja" aria-pressed="false">日本語</button>
+    </div>
+  </header>
+
+  <section class="panel controls">
+    <div class="field">
+      <label for="loc" id="t-loc"></label>
+      <select id="loc"></select>
+    </div>
+    <div class="field">
+      <span class="tabs-label" style="font-size:13px;font-weight:600;color:var(--muted)" id="t-view"></span>
+      <div class="tabs" role="group" id="tabs">
+        <button type="button" data-tab="buy" aria-pressed="true" id="tab-buy"></button>
+        <button type="button" data-tab="sell" aria-pressed="false" id="tab-sell"></button>
+        <button type="button" data-tab="all" aria-pressed="false" id="tab-all"></button>
+      </div>
+    </div>
+  </section>
+
+  <p class="summary" id="summary"></p>
+  <div id="carryrow" class="carry" style="margin-bottom:12px;display:none">
+    <input type="checkbox" id="onlycarry"><label for="onlycarry" id="t-onlycarry"></label>
+  </div>
+  <div class="tablewrap"><div id="out"></div></div>
+  <p class="note" id="note"></p>
+</div>
+
+<script type="application/json" id="data">{"areas":{"ウリア王領地域":{"en":"Kingdom of Uria","ja":"ウリア王領地域"},"セヒ辺境大公領地域":{"en":"Duchy of Sehi Frontier","ja":"セヒ辺境大公領地域"},"ペリセテル平原地域":{"en":"Plains of Perisetel","ja":"ペリセテル平原地域"},"メギナ廃城地域":{"en":"Megina Castle Ruins","ja":"メギナ廃城地域"},"ルシュ中核州地域":{"en":"Core Province of Leuche","ja":"ルシュ中核州地域"},"ワルサザード山脈地域":{"en":"Ouarzazate Mountains","ja":"ワルサザード山脈地域"},"南ルシュ地域":{"en":"Southern Leuche Territories","ja":"南ルシュ地域"}},"spots":[{"id":"ドーラ","name":{"en":"Dora","ja":"ドーラ"},"type":"Village","area":"ウリア王領地域"},{"id":"アラバ","name":{"en":"Araba","ja":"アラバ"},"type":"Village","area":"ウリア王領地域"},{"id":"ガール","name":{"en":"Gaal","ja":"ガール"},"type":"Village","area":"ウリア王領地域"},{"id":"ニシュール","name":{"en":"Nishule","ja":"ニシュール"},"type":"Village","area":"ウリア王領地域"},{"id":"オレイイレイの要塞","name":{"en":"Oreillei Fortress","ja":"オレイイレイの要塞"},"type":"Fort","area":"セヒ辺境大公領地域"},{"id":"パタパ","name":{"en":"Patapa","ja":"パタパ"},"type":"Village","area":"セヒ辺境大公領地域"},{"id":"パラフィト","name":{"en":"Parafit","ja":"パラフィト"},"type":"Village","area":"セヒ辺境大公領地域"},{"id":"シドヌ","name":{"en":"Sidon","ja":"シドヌ"},"type":"Village","area":"セヒ辺境大公領地域"},{"id":"ダーファ","name":{"en":"Darfa","ja":"ダーファ"},"type":"Village","area":"ルシュ中核州地域"},{"id":"スニス","name":{"en":"Sunis","ja":"スニス"},"type":"Village","area":"ルシュ中核州地域"},{"id":"バルブール","name":{"en":"Balbul","ja":"バルブール"},"type":"Village","area":"ルシュ中核州地域"},{"id":"カルド","name":{"en":"Kald","ja":"カルド"},"type":"Village","area":"南ルシュ地域"},{"id":"リルトゥ","name":{"en":"Rilthu","ja":"リルトゥ"},"type":"Village","area":"南ルシュ地域"},{"id":"セヒ","name":{"en":"Sehi","ja":"セヒ"},"type":"City","area":"セヒ辺境大公領地域"},{"id":"堕落の都ルテ","name":{"en":"Corrupt City Lute","ja":"堕落の都ルテ"},"type":"City","area":"ペリセテル平原地域"},{"id":"森の街アルマナ","name":{"en":"Forest City Almana","ja":"森の街アルマナ"},"type":"City","area":"ワルサザード山脈地域"},{"id":"神聖都市ピレト","name":{"en":"Holy City Pyret","ja":"神聖都市ピレト"},"type":"City","area":"ペリセテル平原地域"},{"id":"リデル","name":{"en":"Liddell","ja":"リデル"},"type":"City","area":"ルシュ中核州地域"},{"id":"古ルシュ","name":{"en":"Old Leuche","ja":"古ルシュ"},"type":"City","area":"ルシュ中核州地域"},{"id":"交易都市エンタル","name":{"en":"Trade City Ental","ja":"交易都市エンタル"},"type":"City","area":"ワルサザード山脈地域"},{"id":"灯台の街メリ","name":{"en":"Lighthouse City Meri","ja":"灯台の街メリ"},"type":"City","area":"南ルシュ地域"},{"id":"ワルサザード城塞","name":{"en":"Ouarzazate Citadel","ja":"ワルサザード城塞"},"type":"Fort","area":"ワルサザード山脈地域"},{"id":"名を奪われた街","name":{"en":"The Nameless City","ja":"名を奪われた街"},"type":"City","area":"ウリア王領地域"},{"id":"カディーシュ城塞","name":{"en":"Kadish Citadel","ja":"カディーシュ城塞"},"type":"Fort","area":"ウリア王領地域"},{"id":"キア城","name":{"en":"Kia Castle","ja":"キア城"},"type":"Fort","area":"ワルサザード山脈地域"},{"id":"審問府","name":{"en":"Inquisition","ja":"審問府"},"type":"City","area":"メギナ廃城地域"},{"id":"自由都市ウリア","name":{"en":"Free City Uria","ja":"自由都市ウリア"},"type":"City","area":"ウリア王領地域"},{"id":"ピカデの城塞都市","name":{"en":"Fortress City Picade","ja":"ピカデの城塞都市"},"type":"City","area":"ウリア王領地域"},{"id":"メギナ","name":{"en":"Megina","ja":"メギナ"},"type":"Village","area":"メギナ廃城地域"},{"id":"リゲレシュ","name":{"en":"Rigeresh","ja":"リゲレシュ"},"type":"Village","area":"ペリセテル平原地域"},{"id":"旧ウリア関","name":{"en":"Old Uria Gate","ja":"旧ウリア関"},"type":"Fort","area":"メギナ廃城地域"},{"id":"アマ","name":{"en":"Ama","ja":"アマ"},"type":"Village","area":"ルシュ中核州地域"},{"id":"リマルナ","name":{"en":"Rimalna","ja":"リマルナ"},"type":"Village","area":"ワルサザード山脈地域"},{"id":"フルラ","name":{"en":"Furla","ja":"フルラ"},"type":"Village","area":"ワルサザード山脈地域"},{"id":"快楽の街エシュリ","name":{"en":"Hedonic City Eshri","ja":"快楽の街エシュリ"},"type":"City","area":"メギナ廃城地域"},{"id":"ギムド","name":{"en":"Gimd","ja":"ギムド"},"type":"Village","area":"ウリア王領地域"},{"id":"港町グリカタ","name":{"en":"Port Gricata","ja":"港町グリカタ"},"type":"City","area":"南ルシュ地域"},{"id":"ウ・レイ列要塞","name":{"en":"U-Lei Fortress","ja":"ウ・レイ列要塞"},"type":"Fort","area":"ペリセテル平原地域"}],"goods":[{"id":"魚肉（食料）","name":{"en":"Fish","ja":"魚肉（食料）"},"kind":"Food","w":1,"prod":[{"loc":"メギナ廃城地域","p":1},{"loc":"南ルシュ地域","p":1}],"cons":[{"loc":"ワルサザード山脈地域","p":4},{"loc":"セヒ辺境大公領地域","p":3},{"loc":"ルシュ中核州地域","p":3},{"loc":"Global","p":2}]},{"id":"穀類（食料）","name":{"en":"Grains","ja":"穀類（食料）"},"kind":"Food","w":1,"prod":[{"loc":"ウリア王領地域","p":1},{"loc":"ルシュ中核州地域","p":1},{"loc":"ペリセテル平原地域","p":1}],"cons":[{"loc":"ワルサザード山脈地域","p":3},{"loc":"メギナ廃城地域","p":3},{"loc":"セヒ辺境大公領地域","p":3},{"loc":"Global","p":2}]},{"id":"乳製品（食料）","name":{"en":"Dairy","ja":"乳製品（食料）"},"kind":"Food","w":1,"prod":[{"loc":"セヒ辺境大公領地域","p":1},{"loc":"ワルサザード山脈地域","p":1}],"cons":[{"loc":"メギナ廃城地域","p":3},{"loc":"南ルシュ地域","p":3},{"loc":"ペリセテル平原地域","p":3},{"loc":"Global","p":2}]},{"id":"金","name":{"en":"Gold","ja":"金"},"kind":"Luxury","w":1,"prod":[{"loc":"ワルサザード山脈地域","p":110}],"cons":[{"loc":"ペリセテル平原地域","p":160},{"loc":"Global","p":140}]},{"id":"大理石","name":{"en":"Marble","ja":"大理石"},"kind":"Luxury","w":6,"prod":[{"loc":"自由都市ウリア","p":28}],"cons":[{"loc":"ウリア王領地域","p":100},{"loc":"Global","p":120}]},{"id":"麝香","name":{"en":"Musk","ja":"麝香"},"kind":"Luxury","w":2,"prod":[{"loc":"ワルサザード山脈地域","p":60}],"cons":[{"loc":"ウリア王領地域","p":170},{"loc":"Global","p":140}]},{"id":"メノウ","name":{"en":"Agate","ja":"メノウ"},"kind":"Luxury","w":2,"prod":[{"loc":"ピカデの城塞都市","p":30}],"cons":[{"loc":"ウリア王領地域","p":70},{"loc":"Global","p":80}]},{"id":"ラピスラズリ","name":{"en":"Lapis Lazuli","ja":"ラピスラズリ"},"kind":"Luxury","w":2,"prod":[{"loc":"ワルサザード山脈地域","p":50}],"cons":[{"loc":"ルシュ中核州地域","p":160},{"loc":"Global","p":130}]},{"id":"沈香","name":{"en":"Agarwood","ja":"沈香"},"kind":"Luxury","w":2,"prod":[{"loc":"南ルシュ地域","p":55}],"cons":[{"loc":"ウリア王領地域","p":170},{"loc":"Global","p":140}]},{"id":"角牙","name":{"en":"Ivory","ja":"角牙"},"kind":"Luxury","w":2,"prod":[{"loc":"セヒ辺境大公領地域","p":55}],"cons":[{"loc":"ルシュ中核州地域","p":180},{"loc":"Global","p":150}]},{"id":"真珠","name":{"en":"Pearl","ja":"真珠"},"kind":"Luxury","w":2,"prod":[{"loc":"南ルシュ地域","p":60}],"cons":[{"loc":"ルシュ中核州地域","p":190},{"loc":"Global","p":160}]},{"id":"黒檀","name":{"en":"Ebony","ja":"黒檀"},"kind":"Luxury","w":2,"prod":[{"loc":"南ルシュ地域","p":50}],"cons":[{"loc":"ウリア王領地域","p":160},{"loc":"Global","p":130}]},{"id":"珊瑚","name":{"en":"Coral","ja":"珊瑚"},"kind":"Luxury","w":2,"prod":[{"loc":"南ルシュ地域","p":45}],"cons":[{"loc":"ペリセテル平原地域","p":150},{"loc":"Global","p":120}]},{"id":"銀細工","name":{"en":"Silverware","ja":"銀細工"},"kind":"Luxury","w":2,"prod":[{"loc":"リデル","p":60}],"cons":[{"loc":"ルシュ中核州地域","p":135},{"loc":"ピカデの城塞都市","p":211},{"loc":"Global","p":140}]},{"id":"ガラス器","name":{"en":"Glassware","ja":"ガラス器"},"kind":"Luxury","w":2,"prod":[{"loc":"セヒ","p":45}],"cons":[{"loc":"セヒ辺境大公領地域","p":70},{"loc":"Global","p":190}]},{"id":"美術品","name":{"en":"Artwork","ja":"美術品"},"kind":"Luxury","w":4,"prod":[{"loc":"ウリア王領地域","p":70},{"loc":"メギナ廃城地域","p":70}],"cons":[{"loc":"ルシュ中核州地域","p":310},{"loc":"Global","p":260}]},{"id":"磁器","name":{"en":"Porcelain","ja":"磁器"},"kind":"Luxury","w":1,"prod":[{"loc":"ルシュ中核州地域","p":55}],"cons":[{"loc":"セヒ辺境大公領地域","p":180},{"loc":"Global","p":150}]},{"id":"版画","name":{"en":"Woodblock Print","ja":"版画"},"kind":"Luxury","w":4,"prod":[{"loc":"快楽の街エシュリ","p":20}],"cons":[{"loc":"メギナ廃城地域","p":20},{"loc":"神聖都市ピレト","p":0},{"loc":"Global","p":80}]},{"id":"写本","name":{"en":"Manuscript","ja":"写本"},"kind":"Luxury","w":3,"prod":[{"loc":"神聖都市ピレト","p":50}],"cons":[{"loc":"ペリセテル平原地域","p":110},{"loc":"堕落の都ルテ","p":1},{"loc":"Global","p":130}]},{"id":"呪術具","name":{"en":"Ritual Tool","ja":"呪術具"},"kind":"Luxury","w":2,"prod":[{"loc":"ペリセテル平原地域","p":40},{"loc":"メギナ廃城地域","p":40}],"cons":[{"loc":"ウリア王領地域","p":140},{"loc":"Global","p":110}]},{"id":"偶像","name":{"en":"Idol","ja":"偶像"},"kind":"Luxury","w":5,"prod":[{"loc":"堕落の都ルテ","p":12}],"cons":[{"loc":"ペリセテル平原地域","p":30},{"loc":"神聖都市ピレト","p":1},{"loc":"Global","p":80}]},{"id":"葡萄酒","name":{"en":"Wine","ja":"葡萄酒"},"kind":"Luxury","w":2,"prod":[{"loc":"古ルシュ","p":8}],"cons":[{"loc":"ルシュ中核州地域","p":20},{"loc":"快楽の街エシュリ","p":147},{"loc":"Global","p":36}]},{"id":"麦酒","name":{"en":"Beer","ja":"麦酒"},"kind":"Luxury","w":2,"prod":[{"loc":"ルシュ中核州地域","p":10},{"loc":"セヒ辺境大公領地域","p":10}],"cons":[{"loc":"ワルサザード山脈地域","p":46},{"loc":"Global","p":36}]},{"id":"乳酒","name":{"en":"Kumis","ja":"乳酒"},"kind":"Luxury","w":2,"prod":[{"loc":"セヒ辺境大公領地域","p":10},{"loc":"ペリセテル平原地域","p":10}],"cons":[{"loc":"ルシュ中核州地域","p":46},{"loc":"Global","p":36}]},{"id":"椰子酒","name":{"en":"Coconut Wine","ja":"椰子酒"},"kind":"Luxury","w":2,"prod":[{"loc":"南ルシュ地域","p":14}],"cons":[{"loc":"セヒ辺境大公領地域","p":54},{"loc":"Global","p":40}]},{"id":"武器","name":{"en":"Weapons","ja":"武器"},"kind":"Luxury","w":10,"prod":[{"loc":"審問府","p":78}],"cons":[{"loc":"メギナ廃城地域","p":78},{"loc":"Global","p":300}]},{"id":"工具","name":{"en":"Tools","ja":"工具"},"kind":"Luxury","w":2,"prod":[{"loc":"ウリア王領地域","p":25},{"loc":"ルシュ中核州地域","p":25}],"cons":[{"loc":"メギナ廃城地域","p":100},{"loc":"Global","p":80}]},{"id":"琥珀","name":{"en":"Amber","ja":"琥珀"},"kind":"Luxury","w":2,"prod":[{"loc":"メギナ廃城地域","p":40}],"cons":[{"loc":"ウリア王領地域","p":140},{"loc":"Global","p":110}]},{"id":"アヘン","name":{"en":"Opium","ja":"アヘン"},"kind":"Luxury","w":2,"prod":[{"loc":"ペリセテル平原地域","p":45}],"cons":[{"loc":"ルシュ中核州地域","p":160},{"loc":"Global","p":130}]},{"id":"毛織物","name":{"en":"Wool Cloth","ja":"毛織物"},"kind":"Luxury","w":3,"prod":[{"loc":"セヒ辺境大公領地域","p":15},{"loc":"ワルサザード山脈地域","p":15}],"cons":[{"loc":"ペリセテル平原地域","p":75},{"loc":"Global","p":60}]},{"id":"毛皮","name":{"en":"Pelt","ja":"毛皮"},"kind":"Luxury","w":2,"prod":[{"loc":"名を奪われた街","p":9}],"cons":[{"loc":"ウリア王領地域","p":22},{"loc":"南ルシュ地域","p":10},{"loc":"メギナ廃城地域","p":10},{"loc":"セヒ辺境大公領地域","p":10},{"loc":"Global","p":40}]},{"id":"バター","name":{"en":"Butter","ja":"バター"},"kind":"Luxury","w":2,"prod":[{"loc":"セヒ辺境大公領地域","p":8},{"loc":"ワルサザード山脈地域","p":8}],"cons":[{"loc":"ルシュ中核州地域","p":40},{"loc":"Global","p":30}]},{"id":"蜂蜜","name":{"en":"Honey","ja":"蜂蜜"},"kind":"Luxury","w":2,"prod":[{"loc":"ペリセテル平原地域","p":12},{"loc":"メギナ廃城地域","p":12}],"cons":[{"loc":"ウリア王領地域","p":52},{"loc":"Global","p":40}]},{"id":"染料","name":{"en":"Dye","ja":"染料"},"kind":"Luxury","w":2,"prod":[{"loc":"港町グリカタ","p":5}],"cons":[{"loc":"南ルシュ地域","p":20},{"loc":"Global","p":30}]},{"id":"木材","name":{"en":"Timber","ja":"木材"},"kind":"Luxury","w":6,"prod":[{"loc":"森の街アルマナ","p":4}],"cons":[{"loc":"ワルサザード山脈地域","p":4},{"loc":"交易都市エンタル","p":17},{"loc":"Global","p":70}]},{"id":"茶","name":{"en":"Tea","ja":"茶"},"kind":"Luxury","w":2,"prod":[{"loc":"灯台の街メリ","p":10}],"cons":[{"loc":"南ルシュ地域","p":40},{"loc":"Global","p":60}]},{"id":"ナツメヤシ","name":{"en":"Dates","ja":"ナツメヤシ"},"kind":"Luxury","w":2,"prod":[{"loc":"ペリセテル平原地域","p":10},{"loc":"南ルシュ地域","p":10}],"cons":[{"loc":"セヒ辺境大公領地域","p":46},{"loc":"Global","p":34}]},{"id":"砂糖","name":{"en":"Sugar","ja":"砂糖"},"kind":"Luxury","w":2,"prod":[{"loc":"南ルシュ地域","p":18}],"cons":[{"loc":"セヒ辺境大公領地域","p":72},{"loc":"Global","p":56}]},{"id":"椰子の実","name":{"en":"Coconut","ja":"椰子の実"},"kind":"Luxury","w":2,"prod":[{"loc":"南ルシュ地域","p":6}],"cons":[{"loc":"ワルサザード山脈地域","p":32},{"loc":"Global","p":24}]},{"id":"燻製肉","name":{"en":"Smoked Meat","ja":"燻製肉"},"kind":"Common","w":2,"prod":[{"loc":"自由都市ウリア","p":10},{"loc":"ピカデの城塞都市","p":10},{"loc":"堕落の都ルテ","p":10}],"cons":[{"loc":"Global","p":44}]},{"id":"陶器","name":{"en":"Pottery","ja":"陶器"},"kind":"Common","w":8,"prod":[{"loc":"古ルシュ","p":10}],"cons":[{"loc":"Global","p":132}]},{"id":"生地","name":{"en":"Cloth","ja":"生地"},"kind":"Common","w":2,"prod":[{"loc":"セヒ","p":10},{"loc":"審問府","p":10}],"cons":[{"loc":"Global","p":40}]},{"id":"鉱石","name":{"en":"Ore","ja":"鉱石"},"kind":"Common","w":6,"prod":[{"loc":"神聖都市ピレト","p":30},{"loc":"古ルシュ","p":30}],"cons":[{"loc":"Global","p":160}]},{"id":"塩","name":{"en":"Salt","ja":"塩"},"kind":"Common","w":2,"prod":[{"loc":"リデル","p":10},{"loc":"審問府","p":10}],"cons":[{"loc":"Global","p":40}]},{"id":"芋","name":{"en":"Potato","ja":"芋"},"kind":"Common","w":2,"prod":[{"loc":"自由都市ウリア","p":10},{"loc":"セヒ","p":10}],"cons":[{"loc":"Global","p":40}]},{"id":"チーズ","name":{"en":"Cheese","ja":"チーズ"},"kind":"Common","w":2,"prod":[{"loc":"神聖都市ピレト","p":10}],"cons":[{"loc":"Global","p":40}]},{"id":"紙","name":{"en":"Paper","ja":"紙"},"kind":"Common","w":2,"prod":[{"loc":"ピカデの城塞都市","p":10},{"loc":"神聖都市ピレト","p":10},{"loc":"堕落の都ルテ","p":10}],"cons":[{"loc":"Global","p":40}]},{"id":"樽","name":{"en":"Barrel","ja":"樽"},"kind":"Common","w":10,"prod":[{"loc":"リデル","p":30}],"cons":[{"loc":"Global","p":132}]},{"id":"根菜","name":{"en":"Tuber","ja":"根菜"},"kind":"Common","w":4,"prod":[{"loc":"古ルシュ","p":50},{"loc":"審問府","p":50}],"cons":[{"loc":"セヒ","p":220},{"loc":"Global","p":44}]},{"id":"馬具","name":{"en":"Harness","ja":"馬具"},"kind":"Common","w":20,"prod":[{"loc":"自由都市ウリア","p":100},{"loc":"ピカデの城塞都市","p":100},{"loc":"堕落の都ルテ","p":100}],"cons":[{"loc":"Global","p":440}]},{"id":"鶏","name":{"en":"Chicken","ja":"鶏"},"kind":"Common","w":4,"prod":[{"loc":"リデル","p":10},{"loc":"セヒ","p":10}],"cons":[{"loc":"Global","p":44}]},{"id":"ろうそく","name":{"en":"Candle","ja":"ろうそく"},"kind":"Common","w":2,"prod":[{"loc":"堕落の都ルテ","p":10},{"loc":"古ルシュ","p":10}],"cons":[{"loc":"Global","p":44}]}]}</script>
+<script>
+(function () {
+  var D = JSON.parse(document.getElementById('data').textContent);
+  var T = {
+    en: {
+      title: 'Trade Guide', sub: 'Prices from the EconomyPlus mod for The End of History. Pick where you are to see what is cheap to buy, and what is worth selling.',
+      loc: 'Where are you?', view: 'View', buy: 'Buy here', sell: 'Sell here', all: 'All goods',
+      region: 'Whole region', onlycarry: 'Only goods I carry', elsewhere: 'Everywhere else',
+      good: 'Good', type: 'Type', paid: 'Buy price', normal: 'Normal sell price', below: 'Below normal', best: 'Best market',
+      ppw: 'Profit per weight', rating: 'Rating', verdict: 'Verdict', here: 'Sell price here', vsn: 'Vs normal', carry: 'I carry it',
+      cheapest: 'Cheapest source', none: 'None',
+      Food: 'Food', Common: 'Common', Luxury: 'Luxury',
+      vGood: 'Good price', vNorm: 'Normal price', vPoor: 'Below normal: hold', vNone: 'No demand here',
+      r_TOP: 'Top', r_GOOD: 'Good', r_FAIR: 'Fair', r_LOW: 'Low', lowNote: 'Not worth carrying',
+      noProd: 'No goods are produced here. Pick a region or city with local specialties.',
+      noCarry: 'Tick the goods in your inventory to see them here.',
+      sBuy: function (n, c) { return '<strong>' + n + '</strong> local specialties at ' + c + ', sorted by profit once resold at the best market.'; },
+      sSell: function (c) { return 'What each good sells for at ' + c + ', compared with its normal price. Tick the ones you carry.'; },
+      sAll: 'Every trade good: where it is cheapest, where it sells best and how much it earns per unit of weight.',
+      note: 'Figures come from the mod data tables. In the game, prices change as you trade (they recover over about 20 days), so treat the verdicts as a guide. Profit per weight = (best sell price − cheapest buy price) ÷ weight. Ratings: Top 40+, Good 15+, Fair 6+, Low below 6.',
+      pct: function (x) { return x + '% below'; }
+    },
+    ja: {
+      title: '交易ガイド', sub: '『歴史の終わり』EconomyPlus Mod の価格です。現在地を選ぶと、安く買えるものと、売ると得なものがわかります。',
+      loc: '現在地', view: '表示', buy: 'ここで買う', sell: 'ここで売る', all: '全商品',
+      region: '地域全体', onlycarry: '所持品のみ表示', elsewhere: 'その他の地域',
+      good: '商品', type: '種類', paid: '買値', normal: '通常の売値', below: '通常より安い', best: '最高値の市場',
+      ppw: '重量あたり利益', rating: '評価', verdict: '判定', here: 'ここでの売値', vsn: '通常比', carry: '所持',
+      cheapest: '最安の産地', none: 'なし',
+      Food: '食料', Common: '一般品', Luxury: '贅沢品',
+      vGood: '高値で売れる', vNorm: '通常の価格', vPoor: '通常より安い：保留', vNone: 'ここでは需要なし',
+      r_TOP: '最高', r_GOOD: '良', r_FAIR: '並', r_LOW: '低', lowNote: '運ぶ価値は低い',
+      noProd: 'ここで生産される商品はありません。特産品のある地域か都市を選んでください。',
+      noCarry: '所持している商品にチェックを入れると、ここに表示されます。',
+      sBuy: function (n, c) { return c + 'の特産品は<strong>' + n + '</strong>点です。最高値の市場で売った場合の利益順に並べています。'; },
+      sSell: function (c) { return c + 'での各商品の売値を、通常価格と比べています。所持している商品にチェックを入れてください。'; },
+      sAll: '全交易品の最安の産地、最高値の市場、重量あたりの利益です。',
+      note: '数値は Mod のデータ表に基づきます。ゲーム中は取引に応じて価格が変動する（約20日で回復）ため、判定は目安としてご利用ください。重量あたり利益 =（最高の売値 − 最安の買値）÷ 重量。評価：最高は40以上、良は15以上、並は6以上、低は6未満。',
+      pct: function (x) { return x + '%安' }
+    }
+  };
+  var lang = /^ja/i.test(navigator.language || '') ? 'ja' : 'en';
+  var state = { loc: 'ワルサザード山脈地域', tab: 'buy', onlyCarry: false, carried: {} };
+  try {
+    var s = JSON.parse(localStorage.getItem('ep-guide') || '{}');
+    if (s.lang) lang = s.lang;
+    if (s.loc) state.loc = s.loc;
+    if (s.tab) state.tab = s.tab;
+    if (s.carried) state.carried = s.carried;
+  } catch (e) {}
+  function save() { try { localStorage.setItem('ep-guide', JSON.stringify({ lang: lang, loc: state.loc, tab: state.tab, carried: state.carried })); } catch (e) {} }
+
+  var spotById = {};
+  D.spots.forEach(function (s) { spotById[s.id] = s; });
+  function t(k) { return T[lang][k]; }
+  function nm(o) { return o.name[lang]; }
+  function locName(id) {
+    if (id === 'Global') return t('elsewhere');
+    if (D.areas[id]) return D.areas[id][lang];
+    if (spotById[id]) return nm(spotById[id]);
+    return id;
+  }
+  function ctx() {
+    if (D.areas[state.loc]) return { spot: null, area: state.loc };
+    var sp = spotById[state.loc] || spotById[D.spots[0].id];
+    return { spot: sp.id, area: sp.area };
+  }
+  function normalPrice(g) { var x = g.cons.filter(function (c) { return c.loc === 'Global'; })[0]; return x ? x.p : 0; }
+  function bestMarket(g) {
+    var b = null;
+    g.cons.forEach(function (c) { if (!b || c.p > b.p) b = c; });
+    return b;
+  }
+  function cheapest(g) {
+    var b = null;
+    g.prod.forEach(function (p) { if (!b || p.p < b.p) b = p; });
+    return b;
+  }
+  function ppw(g) {
+    var b = bestMarket(g), c = cheapest(g);
+    if (!b || !c) return 0;
+    return (b.p - c.p) / (g.w || 1);
+  }
+  function rating(v) { return v >= 40 ? 'TOP' : v >= 15 ? 'GOOD' : v >= 6 ? 'FAIR' : 'LOW'; }
+  function ratingCls(r) { return r === 'TOP' || r === 'GOOD' ? 'good' : r === 'FAIR' ? 'warn' : 'bad'; }
+  function sellHere(g, c) {
+    var hit = null;
+    if (c.spot) hit = g.cons.filter(function (x) { return x.loc === c.spot; })[0];
+    if (!hit) hit = g.cons.filter(function (x) { return x.loc === c.area; })[0];
+    if (!hit) hit = g.cons.filter(function (x) { return x.loc === 'Global'; })[0];
+    return hit ? hit.p : 0;
+  }
+  function buyHere(g, c) {
+    var best = null;
+    g.prod.forEach(function (p) { if (p.loc === c.area || p.loc === c.spot) { if (!best || p.p < best.p) best = p; } });
+    return best;
+  }
+  function fmt(x) { return Math.round(x * 10) / 10; }
+  function esc(s) { return String(s).replace(/[&<>"]/g, function (m) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[m]; }); }
+
+  function fillLocations() {
+    var sel = document.getElementById('loc');
+    var html = '';
+    Object.keys(D.areas).forEach(function (a) {
+      html += '<optgroup label="' + esc(D.areas[a][lang]) + '">';
+      html += '<option value="' + esc(a) + '">' + esc(D.areas[a][lang] + ' (' + t('region') + ')') + '</option>';
+      D.spots.filter(function (s) { return s.area === a; }).forEach(function (s) {
+        html += '<option value="' + esc(s.id) + '">' + esc(nm(s)) + '</option>';
+      });
+      html += '</optgroup>';
+    });
+    sel.innerHTML = html;
+    sel.value = state.loc;
+  }
+
+  function pill(cls, text) { return '<span class="pill ' + cls + '">' + esc(text) + '</span>'; }
+  function head(cols) {
+    return '<thead><tr>' + cols.map(function (c) { return '<th' + (c[1] ? ' class="num"' : '') + '>' + esc(c[0]) + '</th>'; }).join('') + '</tr></thead>';
+  }
+  function goodCell(g) { return '<td class="name">' + esc(nm(g)) + '<small>' + esc(t(g.kind)) + '</small></td>'; }
+
+  function renderBuy(c) {
+    var rows = [];
+    D.goods.forEach(function (g) {
+      var b = buyHere(g, c);
+      if (!b) return;
+      var n = normalPrice(g);
+      var cheap = n > 0 ? Math.max(0, Math.round((1 - b.p / n) * 100)) : 0;
+      var best = bestMarket(g);
+      var v = best ? (best.p - b.p) / (g.w || 1) : 0;
+      rows.push({ g: g, b: b, n: n, cheap: cheap, best: best, v: v, r: rating(v) });
+    });
+    rows.sort(function (a, b) { return b.v - a.v; });
+    document.getElementById('summary').innerHTML = t('sBuy')(rows.length, esc(locName(state.loc)));
+    if (!rows.length) return '<div class="empty">' + esc(t('noProd')) + '</div>';
+    var h = '<table>' + head([[t('good')], [t('paid'), 1], [t('normal'), 1], [t('below'), 0], [t('best')], [t('ppw'), 1], [t('rating')]]) + '<tbody>';
+    rows.forEach(function (r) {
+      h += '<tr class="v-' + ratingCls(r.r) + '">' + goodCell(r.g) +
+        '<td class="num">' + r.b.p + '</td><td class="num">' + r.n + '</td>' +
+        '<td>' + esc(t('pct')(r.cheap)) + '<span class="meter"><i style="width:' + Math.min(100, r.cheap) + '%"></i></span></td>' +
+        '<td>' + (r.best ? esc(locName(r.best.loc)) + ' (' + r.best.p + ')' : '–') + '</td>' +
+        '<td class="num">' + fmt(r.v) + '</td>' +
+        '<td>' + pill(ratingCls(r.r), t('r_' + r.r)) + (r.r === 'LOW' ? '<br><small style="color:var(--muted)">' + esc(t('lowNote')) + '</small>' : '') + '</td></tr>';
+    });
+    return h + '</tbody></table>';
+  }
+
+  function renderSell(c) {
+    var rows = D.goods.map(function (g, i) {
+      var s = sellHere(g, c), n = normalPrice(g), ratio = n ? s / n : 1;
+      var verdict, cls;
+      if (s <= 1 && n >= 5) { verdict = 'vNone'; cls = 'bad'; }
+      else if (ratio >= 1.15) { verdict = 'vGood'; cls = 'good'; }
+      else if (ratio >= 0.9) { verdict = 'vNorm'; cls = 'warn'; }
+      else { verdict = 'vPoor'; cls = 'bad'; }
+      return { g: g, id: g.id, s: s, n: n, ratio: ratio, verdict: verdict, cls: cls, best: bestMarket(g), v: ppw(g) };
+    });
+    var carried = rows.filter(function (r) { return state.carried[r.id]; });
+    var list = state.onlyCarry ? carried : rows;
+    list = list.slice().sort(function (a, b) { return b.ratio - a.ratio; });
+    document.getElementById('summary').innerHTML = t('sSell')(esc(locName(state.loc)));
+    if (!list.length) return '<div class="empty">' + esc(t('noCarry')) + '</div>';
+    var h = '<table>' + head([[t('carry')], [t('good')], [t('here'), 1], [t('normal'), 1], [t('vsn'), 1], [t('best')], [t('verdict')]]) + '<tbody>';
+    list.forEach(function (r) {
+      var pct = r.n ? Math.round((r.ratio - 1) * 100) : 0;
+      h += '<tr class="v-' + r.cls + '"><td><input type="checkbox" data-good="' + esc(r.id) + '"' + (state.carried[r.id] ? ' checked' : '') + ' aria-label="' + esc(nm(r.g)) + '"></td>' + goodCell(r.g) +
+        '<td class="num">' + r.s + '</td><td class="num">' + r.n + '</td><td class="num">' + (pct > 0 ? '+' : '') + pct + '%</td>' +
+        '<td>' + (r.best ? esc(locName(r.best.loc)) + ' (' + r.best.p + ')' : '–') + '</td>' +
+        '<td>' + pill(r.cls, t(r.verdict)) + '</td></tr>';
+    });
+    return h + '</tbody></table>';
+  }
+
+  function renderAll() {
+    var rows = D.goods.map(function (g) { var v = ppw(g); return { g: g, v: v, r: rating(v), cheap: cheapest(g), best: bestMarket(g), n: normalPrice(g) }; });
+    rows.sort(function (a, b) { return b.v - a.v; });
+    document.getElementById('summary').textContent = t('sAll');
+    var h = '<table>' + head([[t('good')], [t('cheapest')], [t('best')], [t('normal'), 1], [t('ppw'), 1], [t('rating')]]) + '<tbody>';
+    rows.forEach(function (r) {
+      h += '<tr class="v-' + ratingCls(r.r) + '">' + goodCell(r.g) +
+        '<td>' + (r.cheap ? esc(locName(r.cheap.loc)) + ' (' + r.cheap.p + ')' : esc(t('none'))) + '</td>' +
+        '<td>' + (r.best ? esc(locName(r.best.loc)) + ' (' + r.best.p + ')' : '–') + '</td>' +
+        '<td class="num">' + r.n + '</td><td class="num">' + fmt(r.v) + '</td>' +
+        '<td>' + pill(ratingCls(r.r), t('r_' + r.r)) + '</td></tr>';
+    });
+    return h + '</tbody></table>';
+  }
+
+  function render() {
+    document.documentElement.lang = lang;
+    document.getElementById('t-title').textContent = t('title');
+    document.getElementById('t-sub').textContent = t('sub');
+    document.getElementById('t-loc').textContent = t('loc');
+    document.getElementById('t-view').textContent = t('view');
+    document.getElementById('tab-buy').textContent = t('buy');
+    document.getElementById('tab-sell').textContent = t('sell');
+    document.getElementById('tab-all').textContent = t('all');
+    document.getElementById('t-onlycarry').textContent = t('onlycarry');
+    document.getElementById('note').textContent = t('note');
+    document.getElementById('lang-en').setAttribute('aria-pressed', lang === 'en');
+    document.getElementById('lang-ja').setAttribute('aria-pressed', lang === 'ja');
+    ['buy', 'sell', 'all'].forEach(function (k) { document.getElementById('tab-' + k).setAttribute('aria-pressed', state.tab === k); });
+    document.getElementById('carryrow').style.display = state.tab === 'sell' ? 'flex' : 'none';
+    document.getElementById('onlycarry').checked = state.onlyCarry;
+    fillLocations();
+    var c = ctx(), out;
+    if (state.tab === 'buy') out = renderBuy(c);
+    else if (state.tab === 'sell') out = renderSell(c);
+    else out = renderAll();
+    document.getElementById('out').innerHTML = out;
+    document.getElementById('loc').disabled = state.tab === 'all';
+    document.title = t('title') + ' · EconomyPlus';
+    save();
+  }
+
+  document.getElementById('lang-en').addEventListener('click', function () { lang = 'en'; render(); });
+  document.getElementById('lang-ja').addEventListener('click', function () { lang = 'ja'; render(); });
+  document.getElementById('loc').addEventListener('change', function (e) { state.loc = e.target.value; render(); });
+  document.getElementById('tabs').addEventListener('click', function (e) {
+    var b = e.target.closest('button[data-tab]'); if (!b) return;
+    state.tab = b.getAttribute('data-tab'); render();
+  });
+  document.getElementById('onlycarry').addEventListener('change', function (e) { state.onlyCarry = e.target.checked; render(); });
+  document.getElementById('out').addEventListener('change', function (e) {
+    var id = e.target.getAttribute && e.target.getAttribute('data-good'); if (!id) return;
+    if (e.target.checked) state.carried[id] = true; else delete state.carried[id];
+    if (state.onlyCarry) render(); else save();
+  });
+  render();
+})();
+</script>
+</body>
+</html>
