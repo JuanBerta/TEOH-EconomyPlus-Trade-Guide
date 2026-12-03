@@ -95,6 +95,13 @@ input[type="checkbox"] { width: 18px; height: 18px; accent-color: var(--accent);
 .legend span { display: inline-flex; align-items: center; gap: 5px; cursor: pointer; }
 .legend i { width: 12px; height: 12px; border-radius: 3px; display: inline-block; }
 .mapnote { margin: 6px 0 0; font-size: 12.5px; color: var(--muted); }
+.savebox { margin-bottom: 16px; }
+.savebox h2, .cargo h2 { font-family: var(--font-display); font-size: 24px; margin: 0 0 4px; }
+.drop { border: 2px dashed var(--line); border-radius: 10px; padding: 12px 14px; }
+.drop.over { border-color: var(--accent); background: var(--bg); }
+.drop p { margin: 4px 0 8px; color: var(--muted); font-size: 13.5px; }
+#savemsg { display: block; margin-top: 8px; font-weight: 600; }
+.cargo { margin-bottom: 16px; }
 @media (max-width: 480px) { h1 { font-size: 32px; } }
 @media (prefers-reduced-motion: no-preference) { .meter i { transition: width .2s; } }
 </style>
@@ -111,6 +118,15 @@ input[type="checkbox"] { width: 18px; height: 18px; accent-color: var(--accent);
       <button type="button" id="lang-ja" aria-pressed="false">日本語</button>
     </div>
   </header>
+
+  <section class="panel savebox" id="savebox">
+    <div class="drop" id="drop">
+      <h2 id="t-savetitle"></h2>
+      <p id="t-savehelp"></p>
+      <input type="file" id="savefile" accept=".sav">
+      <span id="savemsg"></span>
+    </div>
+  </section>
 
   <section class="panel controls">
     <div class="field">
@@ -133,6 +149,7 @@ input[type="checkbox"] { width: 18px; height: 18px; accent-color: var(--accent);
   <div id="carryrow" class="carry" style="margin-bottom:12px;display:none">
     <input type="checkbox" id="onlycarry"><label for="onlycarry" id="t-onlycarry"></label>
   </div>
+  <div id="cargo"></div>
   <div class="tablewrap"><div id="out"></div></div>
   <p class="note" id="note"></p>
 </div>
@@ -159,6 +176,13 @@ input[type="checkbox"] { width: 18px; height: 18px; accent-color: var(--accent);
       sAll: 'Every trade good: where it is cheapest, where it sells best and how much it earns per unit of weight.',
       note: 'Figures come from the mod data tables. In the game, prices change as you trade (they recover over about 20 days), so treat the verdicts as a guide. Profit per weight = (best sell price − cheapest buy price) ÷ weight. Ratings: Top 40+, Good 15+, Fair 6+, Low below 6.',
       pct: function (x) { return x + '% below'; },
+      saveTitle: 'Load your save', saveHelp: 'Drop a .sav file here, or choose one, to see your cargo and recent trading. It is read in your browser only and never uploaded. Saves are in AppData, Local, History_Game, Saved, SaveGames.',
+      saveReading: 'Reading...', saveBad: 'Could not read this file. It must be a save from the current game version (older saves are not supported).',
+      saveOk: function (d, m, l) { return 'Save loaded: ' + d + ' (year/month/day) | Money ' + m + ' | Location: ' + l; },
+      saveNoLoc: 'not in a town (pick a place on the map)',
+      cargoTitle: 'Your cargo', noCargo: 'Your cargo is empty.', qty: 'Qty', youPaid: 'You paid', profitU: 'Profit per unit', profitT: 'Total profit', profitV: 'Profit', hold: 'Loss: hold',
+      cargoNote: 'Estimate: compares what you paid with the guide table prices. Real in-game prices also move with local supply and demand.',
+      recent: 'Recent trade (20 days)', rUp: '▲ bought from here ', rDown: '▼ sold into here ',
       mapnote: 'Schematic map drawn from the in-game spot coordinates (orientation approximate). Click a place to select it. Lines are roads between neighbouring places.', mapLabel: 'Map', city: 'City', fort: 'Fortress', village: 'Village'
     },
     ja: {
@@ -178,6 +202,13 @@ input[type="checkbox"] { width: 18px; height: 18px; accent-color: var(--accent);
       sAll: '全交易品の最安の産地、最高値の市場、重量あたりの利益です。',
       note: '数値は Mod のデータ表に基づきます。ゲーム中は取引に応じて価格が変動する（約20日で回復）ため、判定は目安としてご利用ください。重量あたり利益 =（最高の売値 − 最安の買値）÷ 重量。評価：最高は40以上、良は15以上、並は6以上、低は6未満。',
       pct: function (x) { return x + '%安' },
+      saveTitle: 'セーブデータを読み込む', saveHelp: '.sav ファイルをここにドロップするか選択すると、所持品と最近の取引状況が表示されます。ブラウザ内でのみ読み込まれ、アップロードされません。保存先：AppData、Local、History_Game、Saved、SaveGames',
+      saveReading: '読み込み中...', saveBad: 'このファイルを読み込めません。現在のバージョンのセーブデータである必要があります（古いセーブは非対応）。',
+      saveOk: function (d, m, l) { return '読み込み完了：' + d + '（年/月/日）｜所持金 ' + m + '｜現在地：' + l; },
+      saveNoLoc: '町の外（地図から場所を選んでください）',
+      cargoTitle: '所持している交易品', noCargo: '交易品を所持していません。', qty: '数量', youPaid: '購入価格', profitU: '1個あたり利益', profitT: '合計利益', profitV: '利益', hold: '損失：保留',
+      cargoNote: '概算：購入価格とガイドの表の価格を比べています。実際の価格は需給でも変動します。',
+      recent: '最近の取引（20日）', rUp: '▲ ここで購入 ', rDown: '▼ ここへ売却 ',
       mapnote: 'ゲーム内の座標から描いた略図です（向きは目安）。場所をクリックすると選択できます。線は隣接する場所を結ぶ道です。', mapLabel: '地図', city: '都市', fort: '要塞', village: '村'
     }
   };
@@ -279,6 +310,7 @@ input[type="checkbox"] { width: 18px; height: 18px; accent-color: var(--accent);
         : '<circle cx="' + x + '" cy="' + y + '" r="5" fill="' + col + '"/>';
       h += '<g class="spot" tabindex="0" role="button" data-spot="' + esc(s.id) + '" aria-label="' + esc(nm(s)) + '">' + shape +
         (on ? '<circle class="sel" cx="' + x + '" cy="' + y + '" r="15"/>' : '') +
+        (state.save && state.save.spot === s.id ? '<circle cx="' + x + '" cy="' + y + '" r="21" fill="none" stroke="var(--accent)" stroke-width="2.5" stroke-dasharray="4 3"/>' : '') +
         '<text x="' + (x + 12) + '" y="' + (y + 4) + '">' + esc(nm(s)) + '</text></g>';
     });
     svg.innerHTML = h;
@@ -295,6 +327,197 @@ input[type="checkbox"] { width: 18px; height: 18px; accent-color: var(--accent);
   document.getElementById('map').addEventListener('click', pickSpot);
   document.getElementById('map').addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pickSpot(e); } });
   document.getElementById('legend').addEventListener('click', pickSpot);
+
+  function parseGvas(buf) {
+    var dv = new DataView(buf.buffer || buf, buf.byteOffset || 0, buf.byteLength);
+    var u8 = new Uint8Array(dv.buffer, dv.byteOffset, dv.byteLength);
+    var p = 0;
+    function i32() { var v = dv.getInt32(p, true); p += 4; return v; }
+    function u32() { var v = dv.getUint32(p, true); p += 4; return v; }
+    function i64() { var v = Number(dv.getBigInt64(p, true)); p += 8; return v; }
+    function f64() { var v = dv.getFloat64(p, true); p += 8; return v; }
+    function f32() { var v = dv.getFloat32(p, true); p += 4; return v; }
+    function u8v() { return u8[p++]; }
+    function fstr() {
+      var n = i32();
+      if (n === 0) return '';
+      var s;
+      if (n > 0) { s = new TextDecoder('utf-8').decode(u8.subarray(p, p + n - 1)); p += n; }
+      else { n = -n; s = new TextDecoder('utf-16le').decode(u8.subarray(p, p + (n - 1) * 2)); p += n * 2; }
+      return s;
+    }
+    function typeName() {
+      var t = { n: fstr(), i: [] }, c = i32();
+      for (var k = 0; k < c; k++) t.i.push(typeName());
+      return t;
+    }
+    function guid() { p += 16; }
+    if (String.fromCharCode(u8[0], u8[1], u8[2], u8[3]) !== 'GVAS') throw new Error('Not a GVAS file');
+    p = 4;
+    var saveVer = i32(), pkgVer = i32(); if (pkgVer >= 522) i32();
+    p += 6; p += 4; fstr(); // engine version
+    i32(); var cv = i32(); p += cv * 20; // custom versions
+    fstr(); u8v(); // save game class + 1 flag byte
+    function readValue(t, size, flags) {
+      var end = p + size;
+      switch (t.n) {
+        case 'IntProperty': return i32();
+        case 'UInt32Property': return u32();
+        case 'Int64Property': return i64();
+        case 'UInt64Property': return i64();
+        case 'FloatProperty': return f32();
+        case 'DoubleProperty': return f64();
+        case 'StrProperty': case 'NameProperty': case 'ObjectProperty': case 'SoftObjectProperty': return fstr();
+        case 'EnumProperty': return fstr();
+        case 'BoolProperty': return !!(flags & 0x10);
+        case 'ByteProperty': if (size === 1) return u8v(); return fstr();
+        case 'ArrayProperty': return readArray(t, size);
+        case 'StructProperty': return readStruct(t, size);
+        case 'MapProperty': p = end; return { _skipped: 'Map' };
+        case 'SetProperty': p = end; return { _skipped: 'Set' };
+        default: p = end; return { _skipped: t.n };
+      }
+    }
+    function readElem(t, structTypeName) {
+      switch (t.n) {
+        case 'IntProperty': return i32();
+        case 'UInt32Property': return u32();
+        case 'Int64Property': return i64();
+        case 'FloatProperty': return f32();
+        case 'DoubleProperty': return f64();
+        case 'StrProperty': case 'NameProperty': case 'ObjectProperty': case 'EnumProperty': return fstr();
+        case 'BoolProperty': return !!u8v();
+        case 'ByteProperty': return u8v();
+        case 'StructProperty': return readStructBody(t.i[0] ? t.i[0].n : '', 0);
+        default: throw new Error('elem type ' + t.n);
+      }
+    }
+    function readArray(t, size) {
+      var end = p + size, n = i32(), inner = t.i[0], out = [];
+      if (!inner) { p = end; return out; }
+      try {
+        for (var k = 0; k < n; k++) out.push(readElem(inner));
+      } catch (e) { p = end; return { _skipped: 'Array<' + inner.n + '>' }; }
+      p = end; return out;
+    }
+    function readStruct(t, size) {
+      var end = p + size, v = readStructBody(t.i[0] ? t.i[0].n : '', size); p = end; return v;
+    }
+    function readStructBody(name, size) {
+      switch (name) {
+        case 'Vector': case 'Rotator': return { x: f64(), y: f64(), z: f64() };
+        case 'Vector2D': return { x: f64(), y: f64() };
+        case 'Quat': case 'Vector4': return { x: f64(), y: f64(), z: f64(), w: f64() };
+        case 'DateTime': case 'Timespan': return i64();
+        case 'Guid': p += 16; return 'guid';
+        case 'LinearColor': return [f32(), f32(), f32(), f32()];
+        case 'Transform': return { r: readStructBody('Quat'), t: readStructBody('Vector'), s: readStructBody('Vector') };
+        default: return readProps();
+      }
+    }
+    function readProps() {
+      var o = {};
+      for (;;) {
+        var name = fstr();
+        if (name === 'None' || name === '') return o;
+        var t = typeName(), size = i32(), flags = u8v();
+        if (flags & 1) i32();
+        if (flags & 2) guid();
+        if (flags & 4) { var ext = u8v(); if (ext & 1) i32(); if (ext & 2) { /* overridable */ u8v(); } }
+        var key = name.replace(/_\d+_[0-9A-F]{32}$/, '');
+        var start = p, v = readValue(t, size, flags);
+        if (p !== start + size && t.n !== 'BoolProperty') p = start + size;
+        o[key] = v;
+      }
+    }
+    return readProps();
+  }
+
+  var goodById = {};
+  D.goods.forEach(function (g) { goodById[g.id] = g; });
+  function findSpot(name) {
+    if (!name) return null;
+    var n = String(name).toLowerCase(), hit = null;
+    D.spots.forEach(function (s) { if (!hit && (s.id === name || s.name.ja === name || s.name.en.toLowerCase() === n)) hit = s.id; });
+    if (!hit) D.spots.forEach(function (s) {
+      var en = s.name.en.toLowerCase();
+      if (!hit && en.length > 4 && (en.slice(-n.length) === n || n.slice(-en.length) === en)) hit = s.id;
+    });
+    return hit;
+  }
+  function applySave(r, fileName) {
+    var g = r.GamemodeSaveData, units = r.DataClass_UnitSaveData, spots = r.DataClass_SpotSaveData;
+    if (!g || !units || !spots || spots.length !== D.spots.length) throw new Error('shape');
+    var pl = units.filter(function (u) { return u.IsPlayer; })[0];
+    if (!pl) throw new Error('player');
+    var sv = {
+      file: fileName, date: g.TimeYear + '/' + g.TimeMonth + '/' + g.TimeDay, money: Math.round(pl.Money || 0),
+      spot: findSpot(g.PlayerLocationID),
+      cargo: (pl.TradeGoods || []).map(function (x) { return { id: x.TradeGoodsTypeStringID, n: x.Count, paid: x.BoughtPrice }; }),
+      recent: {}
+    };
+    spots.forEach(function (s, i) {
+      var m = {};
+      (s.TradeGoodsMarketList || []).forEach(function (x) {
+        var sum = 0;
+        (x.ThisSpotTradingHistory || []).forEach(function (v) { sum += v; });
+        if (Math.abs(sum) >= 1) m[x.TradeGoodsTypeStringID] = sum;
+      });
+      sv.recent[D.spots[i].id] = m;
+    });
+    state.save = sv;
+    state.carried = {};
+    sv.cargo.forEach(function (c) { state.carried[c.id] = true; });
+    if (sv.spot) state.loc = sv.spot;
+    state.tab = 'sell';
+  }
+  function loadSave(file) {
+    var msg = document.getElementById('savemsg');
+    msg.textContent = t('saveReading');
+    file.arrayBuffer().then(function (ab) {
+      try { applySave(parseGvas(new Uint8Array(ab)), file.name); }
+      catch (e) { state.save = null; render(); document.getElementById('savemsg').textContent = t('saveBad'); return; }
+      render();
+    });
+  }
+  function savePanel() {
+    var el = document.getElementById('savemsg');
+    document.getElementById('t-savetitle').textContent = t('saveTitle');
+    document.getElementById('t-savehelp').textContent = t('saveHelp');
+    if (!state.save) return;
+    var sv = state.save;
+    el.textContent = t('saveOk')(sv.date, sv.money, sv.spot ? locName(sv.spot) : t('saveNoLoc'));
+  }
+  function recentHead(c) { return state.save && c.spot ? [[t('recent')]] : []; }
+  function recentCell(g, c) {
+    if (!state.save || !c.spot) return '';
+    var v = (state.save.recent[c.spot] || {})[g.id];
+    if (!v) return '<td style="color:var(--muted)">–</td>';
+    return '<td>' + esc((v > 0 ? t('rUp') : t('rDown')) + Math.abs(Math.round(v))) + '</td>';
+  }
+  function cargoHtml(c) {
+    if (!state.save || state.tab !== 'sell') return '';
+    var items = state.save.cargo;
+    var h = '<section class="panel cargo"><h2>' + esc(t('cargoTitle')) + '</h2>';
+    if (!items.length) return h + '<p class="mapnote">' + esc(t('noCargo')) + '</p></section>';
+    h += '<div class="tablewrap" style="margin-top:8px"><table>' + head([[t('good')], [t('qty'), 1], [t('youPaid'), 1], [t('here'), 1], [t('profitU'), 1], [t('profitT'), 1], [t('best')], [t('verdict')]]) + '<tbody>';
+    items.forEach(function (it) {
+      var g = goodById[it.id];
+      if (!g) return;
+      var s = sellHere(g, c), per = s - it.paid, best = bestMarket(g), cls = per > 0 ? 'good' : 'bad';
+      h += '<tr class="v-' + cls + '">' + goodCell(g) +
+        '<td class="num">' + it.n + '</td><td class="num">' + fmt(it.paid) + '</td><td class="num">' + s + '</td>' +
+        '<td class="num">' + (per > 0 ? '+' : '') + fmt(per) + '</td><td class="num">' + (per > 0 ? '+' : '') + Math.round(per * it.n) + '</td>' +
+        '<td>' + (best ? esc(locName(best.loc)) + ' (' + best.p + ')' : '–') + '</td>' +
+        '<td>' + pill(cls, t(per > 0 ? 'profitV' : 'hold')) + '</td></tr>';
+    });
+    return h + '</tbody></table></div><p class="mapnote">' + esc(t('cargoNote')) + '</p></section>';
+  }
+  var drop = document.getElementById('drop');
+  document.getElementById('savefile').addEventListener('change', function (e) { if (e.target.files[0]) loadSave(e.target.files[0]); });
+  drop.addEventListener('dragover', function (e) { e.preventDefault(); drop.classList.add('over'); });
+  drop.addEventListener('dragleave', function () { drop.classList.remove('over'); });
+  drop.addEventListener('drop', function (e) { e.preventDefault(); drop.classList.remove('over'); if (e.dataTransfer.files[0]) loadSave(e.dataTransfer.files[0]); });
 
   function pill(cls, text) { return '<span class="pill ' + cls + '">' + esc(text) + '</span>'; }
   function head(cols) {
@@ -316,14 +539,14 @@ input[type="checkbox"] { width: 18px; height: 18px; accent-color: var(--accent);
     rows.sort(function (a, b) { return b.v - a.v; });
     document.getElementById('summary').innerHTML = t('sBuy')(rows.length, esc(locName(state.loc)));
     if (!rows.length) return '<div class="empty">' + esc(t('noProd')) + '</div>';
-    var h = '<table>' + head([[t('good')], [t('paid'), 1], [t('normal'), 1], [t('below'), 0], [t('best')], [t('ppw'), 1], [t('rating')]]) + '<tbody>';
+    var h = '<table>' + head([[t('good')], [t('paid'), 1], [t('normal'), 1], [t('below'), 0], [t('best')], [t('ppw'), 1], [t('rating')]].concat(recentHead(c))) + '<tbody>';
     rows.forEach(function (r) {
       h += '<tr class="v-' + ratingCls(r.r) + '">' + goodCell(r.g) +
         '<td class="num">' + r.b.p + '</td><td class="num">' + r.n + '</td>' +
         '<td>' + esc(t('pct')(r.cheap)) + '<span class="meter"><i style="width:' + Math.min(100, r.cheap) + '%"></i></span></td>' +
         '<td>' + (r.best ? esc(locName(r.best.loc)) + ' (' + r.best.p + ')' : '–') + '</td>' +
         '<td class="num">' + fmt(r.v) + '</td>' +
-        '<td>' + pill(ratingCls(r.r), t('r_' + r.r)) + (r.r === 'LOW' ? '<br><small style="color:var(--muted)">' + esc(t('lowNote')) + '</small>' : '') + '</td></tr>';
+        '<td>' + pill(ratingCls(r.r), t('r_' + r.r)) + (r.r === 'LOW' ? '<br><small style="color:var(--muted)">' + esc(t('lowNote')) + '</small>' : '') + '</td>' + recentCell(r.g, c) + '</tr>';
     });
     return h + '</tbody></table>';
   }
@@ -343,13 +566,13 @@ input[type="checkbox"] { width: 18px; height: 18px; accent-color: var(--accent);
     list = list.slice().sort(function (a, b) { return b.ratio - a.ratio; });
     document.getElementById('summary').innerHTML = t('sSell')(esc(locName(state.loc)));
     if (!list.length) return '<div class="empty">' + esc(t('noCarry')) + '</div>';
-    var h = '<table>' + head([[t('carry')], [t('good')], [t('here'), 1], [t('normal'), 1], [t('vsn'), 1], [t('best')], [t('verdict')]]) + '<tbody>';
+    var h = '<table>' + head([[t('carry')], [t('good')], [t('here'), 1], [t('normal'), 1], [t('vsn'), 1], [t('best')], [t('verdict')]].concat(recentHead(c))) + '<tbody>';
     list.forEach(function (r) {
       var pct = r.n ? Math.round((r.ratio - 1) * 100) : 0;
       h += '<tr class="v-' + r.cls + '"><td><input type="checkbox" data-good="' + esc(r.id) + '"' + (state.carried[r.id] ? ' checked' : '') + ' aria-label="' + esc(nm(r.g)) + '"></td>' + goodCell(r.g) +
         '<td class="num">' + r.s + '</td><td class="num">' + r.n + '</td><td class="num">' + (pct > 0 ? '+' : '') + pct + '%</td>' +
         '<td>' + (r.best ? esc(locName(r.best.loc)) + ' (' + r.best.p + ')' : '–') + '</td>' +
-        '<td>' + pill(r.cls, t(r.verdict)) + '</td></tr>';
+        '<td>' + pill(r.cls, t(r.verdict)) + '</td>' + recentCell(r.g, c) + '</tr>';
     });
     return h + '</tbody></table>';
   }
@@ -387,7 +610,9 @@ input[type="checkbox"] { width: 18px; height: 18px; accent-color: var(--accent);
     document.getElementById('onlycarry').checked = state.onlyCarry;
     fillLocations();
     drawMap();
+    savePanel();
     var c = ctx(), out;
+    document.getElementById('cargo').innerHTML = cargoHtml(c);
     if (state.tab === 'buy') out = renderBuy(c);
     else if (state.tab === 'sell') out = renderSell(c);
     else out = renderAll();
